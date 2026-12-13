@@ -54,3 +54,37 @@ jobs:
         with:
           name: npm-audit-report
           path: npm-audit.json
+
+  gitleaks:
+    name: Gitleaks (Secrets)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run Gitleaks (report-only)
+        uses: gitleaks/gitleaks-action@v2
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  trivy:
+    name: Trivy (Image Scan)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Podman and Trivy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+          wget https://github.com/aquasecurity/trivy/releases/download/v0.50.1/trivy_0.50.1_Linux-64bit.tar.gz
+          tar zxvf trivy_0.50.1_Linux-64bit.tar.gz
+          sudo mv trivy /usr/local/bin/
+          
+      - name: Build Image with Podman
+        run: podman build -t juice-shop:1.0.0 -f container/Containerfile juice-shop/
+        
+      - name: Run Trivy (report-only)
+        continue-on-error: true
+        run: trivy image --exit-code 0 --severity CRITICAL,HIGH juice-shop:1.0.0
