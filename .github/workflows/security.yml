@@ -27,7 +27,7 @@ jobs:
         run: semgrep scan --config auto --json --output semgrep.json .
 
       - name: Upload report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: semgrep-report
           path: semgrep.json
@@ -52,7 +52,7 @@ jobs:
         run: npm audit --json > npm-audit.json
 
       - name: Upload report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: npm-audit-report
           path: juice-shop/npm-audit.json
