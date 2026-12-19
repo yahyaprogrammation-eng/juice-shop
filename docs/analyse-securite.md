@@ -48,5 +48,5 @@ Verdicts :
 
 
 
-À compléter : 37 vulnérabilités (6 critical, 10 high, 19 moderate, 2 low).
+À compléter :« Scan du pipeline du 13/12 : 37 vulnérabilités (6 critical, 10 high, 19 moderate, 2 low). Le total varie car il n'y a pas de package-lock.json. »
 
