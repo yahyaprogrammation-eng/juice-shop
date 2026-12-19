@@ -1,4 +1,4 @@
-FROM node:24@sha256:fcfa96f57eab0621468c739fda3068892d29d70230bc02193bab7e14c92cdd49 AS installer
+FROM node:25@sha256:78839ac448c23517f8eab2e8f7943d9b4f73979eb7f8bed2c73dbf72ff869e7b AS installer
 COPY . /juice-shop
 WORKDIR /juice-shop
 RUN npm install -g typescript@^6.0.3
