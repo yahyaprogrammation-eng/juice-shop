@@ -95,3 +95,38 @@ jobs:
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
             aquasec/trivy:0.50.1 image --exit-code 0 --severity CRITICAL,HIGH juice-shop:1.0.0
+
+  kube-linter:
+    name: kube-linter (K8s manifests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint k8s manifests (report-only)
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD/k8s:/dir" stackrox/kube-linter:v0.8.1 lint /dir > kube-linter.txt 2>&1 || true
+          cat kube-linter.txt
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kube-linter-report
+          path: kube-linter.txt
+
+  syft-sbom:
+    name: Syft (SBOM)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate SBOM (report-only)
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD/juice-shop:/src" anchore/syft:v1.4.1 dir:/src -o cyclonedx-json > sbom.cdx.json
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json
