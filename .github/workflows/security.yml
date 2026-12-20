@@ -56,6 +56,46 @@ jobs:
         with:
           name: npm-audit-report
           path: juice-shop/npm-audit.json
+
+  gitleaks:
+    name: Gitleaks (Secrets)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run Gitleaks (report-only)
+        uses: gitleaks/gitleaks-action@v2
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  trivy:
+    name: Trivy (container image)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      - name: Build image with Podman
+        run: podman build -t juice-shop:1.0.0 -f container/Containerfile ./juice-shop
+
+      - name: Load image into Docker
+        run: |
+          podman save -o /tmp/juice-shop.tar juice-shop:1.0.0
+          docker load -i /tmp/juice-shop.tar
+
+      - name: Run Trivy (report-only)
+        continue-on-error: true
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.50.1 image --exit-code 0 --severity CRITICAL,HIGH juice-shop:1.0.0
+
   kube-linter:
     name: kube-linter (K8s manifests)
     runs-on: ubuntu-24.04
