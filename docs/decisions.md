@@ -1,5 +1,11 @@
+# Architecture Decision Records (ADRs)
 
-## Security Scan Rule (Phase 3 - P2 + P3)
-- **Rule:** The pipeline fails (blocking) only on `CRITICAL` vulnerabilities or confirmed leaked secrets.
-- **Report-only:** `HIGH` and `MEDIUM` findings remain report-only because OWASP Juice Shop has intentional vulnerabilities.
-- **Decided by:** P2 & P3
+Every important project decision is recorded here. New decisions are appended as new rows.
+
+| # | Decision | Why | Who |
+|---|---|---|---|
+| 1 | Protect `master` branch | Prevent direct pushes, enforce code review | P1 |
+| 2 | Restructure repo (move code to `juice-shop/`) | Separate app code from DevSecOps configs | P1 & P2 |
+| 3 | Use GitHub Projects (Kanban) | Visual tracking of tasks | P1 |
+| 4 | Security scans report-only | Juice Shop has intentional vulnerabilities, blocking would fail pipeline | P3 |
+| 5 | Security scan rule: fail only on `CRITICAL` vulnerabilities or confirmed leaked secrets | `HIGH` and `MEDIUM` remain report-only due to intentional Juice Shop holes | P2 & P3 |

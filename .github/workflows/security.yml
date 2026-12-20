@@ -43,9 +43,11 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm ci --ignore-scripts
+        working-directory: ./juice-shop
+        run: npm install --ignore-scripts
 
       - name: Run npm audit (report-only)
+        working-directory: ./juice-shop
         continue-on-error: true
         run: npm audit --json > npm-audit.json
 
@@ -53,7 +55,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: npm-audit-report
-          path: npm-audit.json
+          path: juice-shop/npm-audit.json
 
   gitleaks:
     name: Gitleaks (Secrets)
@@ -73,7 +75,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Install Podman and Trivy
         run: |
           sudo apt-get update
@@ -81,10 +83,10 @@ jobs:
           wget https://github.com/aquasecurity/trivy/releases/download/v0.50.1/trivy_0.50.1_Linux-64bit.tar.gz
           tar zxvf trivy_0.50.1_Linux-64bit.tar.gz
           sudo mv trivy /usr/local/bin/
-          
+
       - name: Build Image with Podman
         run: podman build -t juice-shop:1.0.0 -f container/Containerfile juice-shop/
-        
+
       - name: Run Trivy (report-only)
         continue-on-error: true
         run: trivy image --exit-code 0 --severity CRITICAL,HIGH juice-shop:1.0.0

@@ -1,0 +1,125 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      - name: Build image
+        run: podman build -t juice-shop:1.0.0 -f container/Containerfile ./juice-shop
+
+      - name: Run container
+        run: podman run -d --name juice -p 3000:3000 juice-shop:1.0.0
+
+      - name: Wait and test the app
+        run: |
+          sleep 10
+          curl --fail --retry 5 --retry-delay 3 http://localhost:3000
+
+      - name: Dump container logs on failure
+        if: failure()
+        run: podman logs juice
+
+  publish-image:
+    name: Publish image to GHCR
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build image
+        run: |
+          IMAGE="ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')"
+          podman build -t "$IMAGE:1.0.0" -t "$IMAGE:sha-${{ github.sha }}" -f container/Containerfile ./juice-shop
+
+      - name: Push image
+        run: |
+          IMAGE="ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')"
+          podman push "$IMAGE:1.0.0"
+          podman push "$IMAGE:sha-${{ github.sha }}"
+
+  notify:
+    name: Notify Discord
+    needs: [build-and-test, deploy, publish-image]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Discord notification
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          BUILD_RESULT: ${{ needs.build-and-test.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          PUSH_RESULT: ${{ needs.publish-image.result }}
+        run: |
+          if [ "$DEPLOY_RESULT" = "failure" ] || [ "$DEPLOY_RESULT" = "cancelled" ]; then
+            STATUS="❌ Deploy Failed"
+          elif [ "$BUILD_RESULT" != "success" ]; then
+            STATUS="❌ CI Failed"
+          elif [ "$PUSH_RESULT" = "failure" ] || [ "$PUSH_RESULT" = "cancelled" ]; then
+            STATUS="❌ Publish Failed"
+          else
+            STATUS="✅ CI Passed"
+          fi
+          curl -sS -H "Content-Type: application/json" \
+            -d "{\"content\": \"$STATUS by ${{ github.actor }} on ${{ github.ref_name }}\n🔗 [View Code](${{ github.event.pull_request.html_url || github.event.head_commit.url }})\"}" \
+            "$DISCORD_WEBHOOK_URL"
+
+  deploy:
+    name: Deploy to Kubernetes
+    needs: build-and-test
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Start Minikube
+        uses: medyagh/setup-minikube@master
+
+      - name: Build image into Minikube
+        run: |
+          cp container/Containerfile juice-shop/Containerfile
+          minikube image build -t juice-shop:1.0.0 -f Containerfile ./juice-shop
+          minikube image ls | grep -q 'juice-shop:1.0.0'
+
+      - name: Apply Kubernetes manifests
+        run: kubectl apply -f k8s/juice.yaml
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/juice-shop -n juice-shop --timeout=180s || true
+          kubectl get pods -n juice-shop -o wide
+          kubectl describe pod -n juice-shop -l app=juice-shop || true
+          kubectl get events -n juice-shop --sort-by=.lastTimestamp || true
+          kubectl logs -n juice-shop -l app=juice-shop --tail=200 || true
+          kubectl rollout status deployment/juice-shop -n juice-shop --timeout=180s
