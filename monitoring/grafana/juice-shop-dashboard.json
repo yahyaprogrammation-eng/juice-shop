@@ -93,7 +93,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "max(\n  kube_pod_status_ready{\n    namespace=\"juice-shop\",\n    pod=\"juice-shop-7ffddc769c-n4nrr\",\n    condition=\"true\"\n  }\n)",
+          "expr": "max(\n  kube_pod_status_ready{\n    namespace=\"juice-shop\",\n    pod=~\"juice-shop-.*\",\n    condition=\"true\"\n  }\n)",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -269,7 +269,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "container_memory_working_set_bytes{\n  namespace=\"juice-shop\",\n  pod=\"juice-shop-7ffddc769c-n4nrr\",\n  container=\"juice-shop\"\n} / 1024 / 1024",
+          "expr": "container_memory_working_set_bytes{\n  namespace=\"juice-shop\",\n  pod=~\"juice-shop-.*\",\n  container=\"juice-shop\"\n} / 1024 / 1024",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -429,7 +429,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "max(\n  kube_pod_container_status_restarts_total{\n    namespace=\"juice-shop\",\n    pod=\"juice-shop-7ffddc769c-n4nrr\",\n    container=\"juice-shop\"\n  }\n)",
+          "expr": "max(\n  kube_pod_container_status_restarts_total{\n    namespace=\"juice-shop\",\n    pod=~\"juice-shop-.*\",\n    container=\"juice-shop\"\n  }\n)",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
